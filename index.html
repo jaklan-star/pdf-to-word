@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PDF to Word Converter – Simple Online Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="description" content="Convert PDF to Word online for free. Simple, secure, browser-based PDF to DOC converter.">
+<meta name="keywords" content="pdf to word, pdf to doc, online pdf converter">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+:root{
+    --primary:#2563eb;
+    --success:#16a34a;
+    --dark:#1f2937;
+    --light:#f9fafb;
+    --border:#e5e7eb;
+}
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--light);
+    color:var(--dark);
+}
+header{
+    background:#fff;
+    border-bottom:1px solid var(--border);
+    padding:16px 30px;
+    font-size:18px;
+    font-weight:600;
+}
+header span{color:var(--primary)}
+.main{
+    max-width:900px;
+    margin:60px auto;
+    padding:20px;
+    text-align:center;
+}
+h1{font-size:36px;margin-bottom:10px}
+p{color:#555;margin-bottom:40px}
+.box{
+    background:#fff;
+    border:2px dashed var(--border);
+    border-radius:14px;
+    padding:60px 20px;
+    cursor:pointer;
+}
+.box.dragover{border-color:var(--primary);background:#eff6ff}
+input[type=file]{display:none}
+#status{margin-top:15px;color:var(--success);display:none}
+button{
+    margin-top:30px;
+    padding:14px 28px;
+    font-size:16px;
+    border-radius:8px;
+    border:none;
+    cursor:not-allowed;
+    background:#9ca3af;
+    color:#fff;
+}
+button.active{background:var(--success);cursor:pointer}
+footer{margin-top:80px;padding:20px;font-size:14px;color:#777}
+</style>
+</head>
+
+<body>
+
+<header>
+    <span>PDF</span> to Word
+</header>
+
+<div class="main">
+    <h1>PDF to Word Converter</h1>
+    <p>Convert PDF text into an editable Word document. No upload, runs in your browser.</p>
+
+    <div class="box" id="box">
+        <strong>Select or Drop PDF Here</strong>
+        <input type="file" id="pdfFile" accept="application/pdf">
+    </div>
+
+    <div id="status"></div>
+
+    <button id="convertBtn" onclick="convertPDF()">Convert to Word</button>
+</div>
+
+<footer>
+    © 2026 PDF to Word Converter
+</footer>
+
+<script>
+const input=document.getElementById("pdfFile");
+const box=document.getElementById("box");
+const status=document.getElementById("status");
+const btn=document.getElementById("convertBtn");
+
+box.onclick=()=>input.click();
+box.ondragover=e=>{e.preventDefault();box.classList.add("dragover")}
+box.ondragleave=()=>box.classList.remove("dragover")
+box.ondrop=e=>{
+    e.preventDefault();
+    box.classList.remove("dragover");
+    input.files=e.dataTransfer.files;
+    handle();
+}
+input.onchange=handle;
+
+function handle(){
+    if(input.files.length){
+        status.style.display="block";
+        status.textContent="PDF selected. Ready to convert.";
+        btn.classList.add("active");
+        btn.disabled=false;
+    }
+}
+
+async function convertPDF(){
+    if(!btn.classList.contains("active"))return;
+
+    const file=input.files[0];
+    const buffer=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buffer}).promise;
+
+    let text="";
+    for(let i=1;i<=pdf.numPages;i++){
+        const page=await pdf.getPage(i);
+        const content=await page.getTextContent();
+        content.items.forEach(item=>text+=item.str+" ");
+        text+="\n\n";
+    }
+
+    const htmlDoc="<html><body>"+text.replace(/\n/g,"<br>")+"</body></html>";
+    const blob=new Blob([htmlDoc],{type:"application/msword"});
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(blob);
+    link.download="converted.doc";
+    link.click();
+}
+</script>
+
+</body>
+</html>
